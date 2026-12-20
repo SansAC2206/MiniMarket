@@ -1,0 +1,29 @@
+@* Страница после успешного оформления. Доступна только владельцу заказа
+   или сотруднику — проверка в действии Success. *@
+@model Order
+@{
+    ViewData["Title"] = "Заказ оформлен";
+}
+
+<div class="success-block">
+    <h1>✅ Заказ оформлен</h1>
+    <p>Номер заказа: <b>#@Model.Id</b></p>
+    <p>Код отслеживания: <b class="tracking">@Model.TrackingCode</b></p>
+    <hr />
+    <p><b>Получатель:</b> @Model.CustomerName</p>
+    <p><b>Телефон:</b> @Model.CustomerPhone</p>
+    <p><b>Адрес доставки:</b> @Model.DeliveryAddress</p>
+    <p><b>Способ оплаты:</b> @Model.PaymentMethod</p>
+    @if (!string.IsNullOrEmpty(Model.Comment))
+    {
+        <p><b>Комментарий:</b> @Model.Comment</p>
+    }
+    <hr />
+    <p>Сумма: <b>@Model.Total.ToString("N0") ₽</b></p>
+    <p>Статус: <span class="status">@Model.Status</span></p>
+
+    <div class="card-actions">
+        <a asp-action="My" class="btn-outline">Мои заказы</a>
+        <a asp-controller="Home" asp-action="Index" class="btn">Продолжить покупки</a>
+    </div>
+</div>

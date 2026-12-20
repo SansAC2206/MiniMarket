@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+
+		<!-- Корневое пространство имён: все типы проекта объявлены в MiniMarket.* -->
+		<RootNamespace>MiniMarket</RootNamespace>
+
+		<!-- Включаем генерацию XML-документации: компилятор начинает следить за тем,
+         чтобы у публичных типов и методов были XML-комментарии (<summary>).
+         CS1591 (комментарий отсутствует) отключён, чтобы ещё не задокументированные
+         места не заваливали вывод предупреждениями. -->
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<NoWarn>$(NoWarn);CS1591</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- EF Core + провайдер SQLite. Ветка 8.0.x — LTS, и именно ей сгенерированы
+         существующие миграции в папке Migrations, поэтому апгрейд до 8.0.34
+         (последний патч ветки) ничего не ломает и закрывает CVE-2024-43483:
+         в 8.0.1 исправлен транзитивно подтягиваемый Microsoft.Extensions.Caching.Memory. -->
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
+
+		<!-- Design нужен только во время разработки (dotnet ef migrations add / update),
+         в выходную сборку приложения не попадает. -->
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.34">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+
+		<!-- Tools нужны только для работы с миграциями из консоли диспетчера пакетов Visual Studio. -->
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.34">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+
+		<!-- Нативный SQLite (e_sqlite3). EF Core подтягивает этот пакет сам,
+         ссылка зафиксирована явно, чтобы гарантировать актуальную сборку. -->
+		<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
+	</ItemGroup>
+
+</Project>

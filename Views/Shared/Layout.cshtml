@@ -1,0 +1,190 @@
+@* ─────────────────────────────────────────────────────────────
+   Общий каркас страниц: шапка, нижняя навигация для телефонов,
+   подключение общих стилей и скриптов.
+   ───────────────────────────────────────────────────────────── *@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    // Токен защиты от подделки запросов. Скрипты читают его из meta-тега
+    // и отправляют вместе с AJAX-запросами.
+    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+
+    // Отображаемое имя пользователя; если оно не задано — показываем логин.
+    var displayName = User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="@csrf" />
+    <title>@ViewData["Title"] — Мини-магазин</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    @* asp-append-version добавляет к адресу файла его версию:
+       после правки стилей браузер не отдаёт старую копию из кеша. *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <a asp-controller="Home" asp-action="Index" class="logo">🛒 Мини-магазин</a>
+
+        <nav class="main-nav desktop-only">
+            @* ── Основные ссылки: видны всегда ── *@
+            <a asp-controller="Home" asp-action="Index" class="nav-link">Товары</a>
+
+            <a asp-controller="Cart" asp-action="Index" class="nav-link cart-btn">
+                Корзина <span id="cartCount" class="badge">0</span>
+                <span id="cartTotal" class="total">0 ₽</span>
+            </a>
+
+            <a asp-controller="Compare" asp-action="Index" class="nav-link">
+                ⚖ Сравнить <span id="compareCount" class="badge" style="display:none">0</span>
+            </a>
+
+            <a asp-controller="Orders" asp-action="Track" class="nav-link">Статус</a>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @* ── Колокольчик уведомлений ── *@
+                <div class="menu-wrap">
+                    <button class="nav-link as-button" id="notifBtn" type="button">
+                        🔔 <span id="notifCount" class="badge" style="display:none">0</span>
+                    </button>
+                    <div class="menu-dropdown notif-dropdown" id="notifDropdown"></div>
+                </div>
+
+                @* ── Обращения в поддержку (только модератор/админ) ── *@
+                @if (User.IsInRole(RoleNames.Moderator) || User.IsInRole(RoleNames.Admin))
+                {
+                    <div class="menu-wrap">
+                        <a asp-controller="Support" asp-action="Inbox" class="nav-link">
+                            💬 Обращения <span id="supportUnread" class="badge" style="display:none">0</span>
+                        </a>
+                    </div>
+                }
+
+                @* ── Меню профиля ── *@
+                <div class="menu-wrap">
+                    <button class="nav-link as-button menu-toggle" type="button">
+                        👤 @displayName ▾
+                    </button>
+                    <div class="menu-dropdown">
+                        <a asp-controller="Orders" asp-action="My" class="menu-item">
+                            📦 Мои заказы
+                        </a>
+                        <a asp-controller="Waitlist" asp-action="Index" class="menu-item">
+                            🔔 Лист ожидания
+                        </a>
+                        <a asp-controller="Support" asp-action="Index" class="menu-item">
+                            💬 Поддержка
+                        </a>
+                        <a asp-controller="Notifications" asp-action="Index" class="menu-item">
+                            🔔 Все уведомления
+                        </a>
+
+                        @if (User.IsInRole(RoleNames.Moderator) || User.IsInRole(RoleNames.Admin))
+                        {
+                            <div class="menu-sep"></div>
+                            <div class="menu-header">Управление</div>
+                            <a asp-controller="Products" asp-action="Index" class="menu-item">
+                                🖥 Товары
+                            </a>
+                            <a asp-controller="Orders" asp-action="All" class="menu-item">
+                                📋 Заказы
+                            </a>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <div class="menu-sep"></div>
+                            <div class="menu-header">Админ</div>
+                            <a asp-controller="Admin" asp-action="Users" class="menu-item">
+                                👥 Пользователи
+                            </a>
+                            <a asp-controller="Admin" asp-action="Roles" class="menu-item">
+                                🔑 Роли
+                            </a>
+                        }
+
+                        <div class="menu-sep"></div>
+
+                        @* Form Tag Helper сам добавляет скрытое поле с antiforgery-токеном,
+                       поэтому действие Logout с атрибутом [ValidateAntiForgeryToken] сработает. *@
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="menu-item menu-danger">
+                                🚪 Выйти
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="nav-link">Войти</a>
+                <a asp-controller="Account" asp-action="Register" class="nav-link">Регистрация</a>
+            }
+        </nav>
+    </header>
+
+    <!-- ─── МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ ─── -->
+    <nav class="mobile-bottom-nav">
+        <a asp-controller="Home" asp-action="Index" class="nav-item">
+            <span class="icon">🏠</span>
+            <span class="text">Главная</span>
+        </a>
+        <a asp-controller="Cart" asp-action="Index" class="nav-item">
+            <span class="icon">🛒</span>
+            <span class="text">Корзина</span>
+            <span id="bottomCartCount" class="bottom-badge" style="display:none">0</span>
+        </a>
+        <a asp-controller="Compare" asp-action="Index" class="nav-item">
+            <span class="icon">⚖</span>
+            <span class="text">Сравнить</span>
+            <span id="bottomCompareCount" class="bottom-badge" style="display:none">0</span>
+        </a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Notifications" asp-action="Index" class="nav-item">
+                <span class="icon">🔔</span>
+                <span class="text">Уведомл.</span>
+                <span id="bottomNotifCount" class="bottom-badge" style="display:none">0</span>
+            </a>
+            <a asp-controller="Account" asp-action="Profile" class="nav-item">
+                <span class="icon">👤</span>
+                <span class="text">Профиль</span>
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" class="nav-item">
+                <span class="icon">👤</span>
+                <span class="text">Войти</span>
+            </a>
+        }
+    </nav>
+
+    <main class="container">
+        @RenderBody()
+    </main>
+
+    @* Скрипты подключены в фиксированном порядке: jQuery и плагины валидации
+   должны загрузиться до скриптов страницы. *@
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.20.0/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/js/common.js" asp-append-version="true"></script>
+    <script src="~/js/menu.js" asp-append-version="true"></script>
+    <script src="~/js/cart.js" asp-append-version="true"></script>
+    <script src="~/js/likes.js" asp-append-version="true"></script>
+    <script src="~/js/stock.js" asp-append-version="true"></script>
+    <script src="~/js/compare.js" asp-append-version="true"></script>
+    <script src="~/js/waitlist.js" asp-append-version="true"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
+    <script src="~/js/support.js" asp-append-version="true"></script>
+
+    @* Секция для скриптов конкретной страницы. *@
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

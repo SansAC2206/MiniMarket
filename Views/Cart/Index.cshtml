@@ -1,0 +1,119 @@
+@* Корзина. Содержимое одинаковое, но вёрстка разная: на широком экране
+   таблица, на узком — карточки. Показывается одна из них (через CSS),
+   но в DOM присутствуют обе, поэтому идентификаторы у них не дублируются. *@
+@model List<CartItem>
+@{
+    ViewData["Title"] = "Корзина";
+}
+
+<nav class="breadcrumbs">
+    <a asp-controller="Home" asp-action="Index">Главная</a>
+    <span>/</span><span>Корзина</span>
+</nav>
+
+<h1>Корзина</h1>
+
+@if (!Model.Any())
+{
+    <div class="empty-cart">
+        <p>🛒 Корзина пуста</p>
+        <a asp-controller="Home" asp-action="Index" class="btn">Перейти к товарам</a>
+    </div>
+}
+else
+{
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- ВЕРСИЯ ДЛЯ КОМПЬЮТЕРА (ТАБЛИЦА)                           -->
+    <!-- Показывается только на экранах шире 768px                 -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="desktop-cart-table">
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Товар</th>
+                    <th>Цена</th>
+                    <th>Кол-во</th>
+                    <th>Итого</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><a asp-controller="Home" asp-action="Details" asp-route-id="@item.ProductId">@item.Name</a></td>
+                        <td>@item.Price.ToString("N0") ₽</td>
+                        <td>
+                            @* Блок .qty-control нужен скрипту, чтобы найти поле
+                               ввода именно своей строки. *@
+                            <div class="qty-control">
+                                <button class="qty-btn" data-id="@item.ProductId" data-action="dec">−</button>
+                                <input type="number" class="qty-input" data-id="@item.ProductId" value="@item.Quantity" min="1" />
+                                <button class="qty-btn" data-id="@item.ProductId" data-action="inc">+</button>
+                            </div>
+                        </td>
+                        @* data-row-total вместо id: на странице есть и таблица,
+                           и карточки для телефона, а id должен быть уникальным. *@
+                        <td data-row-total="@item.ProductId">@item.Total.ToString("N0") ₽</td>
+                        <td><button class="remove-from-cart" data-id="@item.ProductId">✕</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- ВЕРСИЯ ДЛЯ ТЕЛЕФОНА (КАРТОЧКИ)                            -->
+    <!-- Показывается только на экранах уже 768px                  -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="mobile-cart-cards">
+        @foreach (var item in Model)
+        {
+            <div class="cart-card">
+                <div class="cart-card-header">
+                    <a asp-controller="Home" asp-action="Details" asp-route-id="@item.ProductId">@item.Name</a>
+                    <button class="remove-from-cart" data-id="@item.ProductId">✕</button>
+                </div>
+
+                <div class="cart-card-body">
+                    <div class="cart-card-row">
+                        <span class="muted">Цена:</span>
+                        <span>@item.Price.ToString("N0") ₽</span>
+                    </div>
+                    <div class="cart-card-row">
+                        <span class="muted">Количество:</span>
+                        <div class="qty-control">
+                            <button class="qty-btn" data-id="@item.ProductId" data-action="dec">−</button>
+                            <input type="number" class="qty-input" data-id="@item.ProductId" value="@item.Quantity" min="1" />
+                            <button class="qty-btn" data-id="@item.ProductId" data-action="inc">+</button>
+                        </div>
+                    </div>
+                    <div class="cart-card-row" style="margin-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 10px;">
+                        <b>Итого:</b>
+                        @* Тот же атрибут, что и в таблице: скрипт обновит обе суммы сразу. *@
+                        <b data-row-total="@item.ProductId" class="discount-price">@item.Total.ToString("N0") ₽</b>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- ПОДВАЛ КОРЗИНЫ (ИТОГО И КНОПКА ОФОРМЛЕНИЯ)                -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="cart-footer">
+        <p class="cart-summary">Итого: <b id="cartTotalSummary">@Model.Sum(x => x.Total).ToString("N0") ₽</b></p>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Orders" asp-action="Checkout" class="btn">Оформить заказ</a>
+        }
+        else
+        {
+            @* После входа корзина гостя переносится в учётную запись,
+               поэтому сразу ведём на оформление заказа. *@
+            <a asp-controller="Account" asp-action="Login"
+               asp-route-returnUrl="/Orders/Checkout" class="btn">Войдите, чтобы оформить</a>
+        }
+    </div>
+}

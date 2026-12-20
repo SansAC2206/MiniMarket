@@ -1,0 +1,20 @@
+@MiniMarket_HostAddress = http://localhost:5270
+
+### Каталог товаров
+GET {{MiniMarket_HostAddress}}/
+Accept: text/html
+
+###
+### Отслеживание заказа по коду (доступно без входа в систему)
+GET {{MiniMarket_HostAddress}}/Orders/Track?code=ABCD2345
+Accept: text/html
+
+###
+### Содержимое корзины в формате JSON
+GET {{MiniMarket_HostAddress}}/Cart/GetCart
+Accept: application/json
+
+###
+### Число непрочитанных уведомлений
+GET {{MiniMarket_HostAddress}}/Notifications/UnreadCount
+Accept: application/json

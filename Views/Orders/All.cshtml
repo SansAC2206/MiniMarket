@@ -1,0 +1,35 @@
+@* Список всех заказов магазина — доступен модераторам и администраторам
+   (ограничение задано атрибутом [Authorize] на действии All). *@
+@model List<Order>
+@{
+    ViewData["Title"] = "Все заказы";
+}
+
+<h1>Все заказы</h1>
+
+@if (!Model.Any())
+{
+    <p class="muted">Заказов пока нет.</p>
+}
+else
+{
+    <table class="cart-table admin-table">
+        <thead><tr><th>#</th><th>Кто</th><th>Когда</th><th>Сумма</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var order in Model)
+            {
+                <tr>
+                    <td data-label="Заказ">#@order.Id</td>
+                    <td data-label="Кто">@order.UserName</td>
+                    @* Даты хранятся в UTC, поэтому перед показом переводим в местное время. *@
+                    <td data-label="Когда">@order.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td data-label="Сумма">@order.Total.ToString("N0") ₽</td>
+                    <td data-label="Статус"><span class="status">@order.Status</span></td>
+                    <td class="actions" data-label="Действия">
+                        <a asp-action="Details" asp-route-id="@order.Id" class="btn-outline">Открыть</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

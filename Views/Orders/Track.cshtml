@@ -1,0 +1,70 @@
+@* Отслеживание заказа по коду. Страница открыта без входа в систему,
+   поэтому персональные данные показываются частично: код — единственный
+   «ключ» к заказу, и по нему нельзя раскрывать телефон и полный адрес.
+   Полные данные владелец заказа видит в разделе «Мои заказы». *@
+@model Order?
+@{
+    ViewData["Title"] = "Отслеживание заказа";
+
+    // Телефон показываем только последними двумя цифрами: этого достаточно,
+    // чтобы узнать свой заказ, и бесполезно для постороннего.
+    Func<string?, string> maskPhone = phone =>
+        string.IsNullOrWhiteSpace(phone) || phone.Length < 4
+            ? "***"
+            : new string('*', phone.Length - 2) + phone[^2..];
+
+    // От адреса оставляем только город — до первой запятой.
+    Func<string?, string> maskAddress = address =>
+    {
+        if (string.IsNullOrWhiteSpace(address))
+            return "***";
+
+        var comma = address.IndexOf(',');
+        return comma > 0 ? address[..(comma + 1)] + " …" : address;
+    };
+}
+
+<h1>Отследить заказ</h1>
+
+<form method="get" asp-action="Track" class="form inline-form">
+    <input type="text" name="code" placeholder="Код отслеживания"
+           value="@Context.Request.Query["code"]" required />
+    <button class="btn" type="submit">Найти</button>
+</form>
+
+@if (Context.Request.Query.ContainsKey("code"))
+{
+    if (Model == null)
+    {
+        <p class="err">Заказ с таким кодом не найден.</p>
+    }
+    else
+    {
+        <div class="order-card">
+            <div class="order-head">
+                <b>Заказ #@Model.Id</b>
+                <span class="status">@Model.Status</span>
+                <span class="muted">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+            </div>
+            <p><b>Получатель:</b> @Model.CustomerName</p>
+            <p><b>Телефон:</b> @maskPhone(Model.CustomerPhone)</p>
+            <p><b>Адрес:</b> @maskAddress(Model.DeliveryAddress)</p>
+            <p><b>Оплата:</b> @Model.PaymentMethod</p>
+            @if (!string.IsNullOrEmpty(Model.Comment))
+            {
+                <p><b>Комментарий:</b> @Model.Comment</p>
+            }
+            <ul>
+                @foreach (var item in Model.Items)
+                {
+                    <li>@item.ProductName × @item.Quantity = @item.Total.ToString("N0") ₽</li>
+                }
+            </ul>
+            <p class="cart-summary">Итого: <b>@Model.Total.ToString("N0") ₽</b></p>
+            <p class="muted">
+                Полные данные заказа доступны в разделе
+                <a asp-controller="Account" asp-action="Login">«Мои заказы»</a> после входа.
+            </p>
+        </div>
+    }
+}

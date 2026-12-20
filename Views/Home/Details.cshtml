@@ -1,0 +1,171 @@
+@* Страница отдельного товара: описание, действия и отзывы.
+   Признак «уже оставлял отзыв» приходит из контроллера готовым свойством
+   и считается по идентификатору пользователя, а не по отображаемому имени. *@
+@model ProductDetailsViewModel
+@{
+    ViewData["Title"] = Model.Product.Name;
+
+    // Кнопка сравнения активна, если список сравнения пуст или товар
+    // той же категории, что уже добавленные (сравнивать разные нельзя).
+    var canCompare = Model.CompareCategory == null
+                     || Model.CompareCategory == Model.Product.Category;
+}
+
+<nav class="breadcrumbs">
+    <a asp-controller="Home" asp-action="Index">Главная</a>
+    <span>/</span><span>@Model.Product.Name</span>
+</nav>
+
+@if (!string.IsNullOrEmpty(Model.Product.ImageUrl))
+{
+    <img src="@Model.Product.ImageUrl" class="detail-image" alt="@Model.Product.Name" />
+}
+
+<div class="details">
+    <span class="category-badge">@Model.Product.Category</span>
+    <h1>@Model.Product.Name</h1>
+    <p>@Model.Product.Description</p>
+
+    @if (Model.Product.IsDiscounted)
+    {
+        <p class="price">
+            <s class="old-price">@Model.Product.Price.ToString("N0") ₽</s>
+            <span class="discount-price">@Model.Product.EffectivePrice.ToString("N0") ₽</span>
+            <span class="discount-tag">−@Model.Product.DiscountPercent%</span>
+        </p>
+        <p class="stock-warning">🔥 Акция! Осталось на складе: @Model.Product.Stock — скидка @Model.Product.DiscountPercent%</p>
+    }
+    else
+    {
+        <p class="price">@Model.Product.Price.ToString("N0") ₽</p>
+        <p class="muted">На складе: @Model.Product.Stock</p>
+    }
+
+    <div class="card-actions">
+        <button class="like-btn @(Model.Liked ? "liked" : "")" data-id="@Model.Product.Id">
+            <span class="heart">@(Model.Liked ? "♥" : "♡")</span>
+            <span class="like-count">@Model.LikesCount</span>
+        </button>
+        <a asp-controller="Home" asp-action="Index" class="btn-outline">← Назад к товарам</a>
+
+        <button class="btn add-to-cart" data-id="@Model.Product.Id" @(Model.Product.Stock == 0 ? "disabled" : "")>
+            @(Model.Product.Stock == 0 ? "Нет в наличии" : "Добавить в корзину")
+        </button>
+
+        <button class="compare-btn"
+                data-id="@Model.Product.Id"
+                data-active="@(Model.CompareIds.Contains(Model.Product.Id) ? "true" : "false")"
+                disabled="@(!canCompare)"
+                title="@(canCompare ? "Сравнить" : $"Сравнивать можно только товары категории «{Model.CompareCategory}»")">
+            @(Model.CompareIds.Contains(Model.Product.Id) ? "✓ В сравнении" : "⇄ Сравнить")
+        </button>
+
+        @if (Model.Product.Stock == 0)
+        {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                <button class="waitlist-btn @(Model.WaitlistIds.Contains(Model.Product.Id) ? "subscribed" : "")" data-id="@Model.Product.Id">
+                    @(Model.WaitlistIds.Contains(Model.Product.Id) ? "✓ В листе ожидания" : "🔔 Сообщить о поступлении")
+                </button>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn-outline">🔔 Войдите, чтобы ждать</a>
+            }
+        }
+        <a asp-controller="Cart" asp-action="Index" class="btn-outline">В корзину →</a>
+    </div>
+</div>
+
+<section class="reviews">
+    <details class="review-details" open>
+        <summary>
+            <h2>Отзывы (@Model.Reviews.Count)</h2>
+        </summary>
+
+        @if (TempData["ReviewError"] != null)
+        {
+            <p class="err" style="margin-top:10px;">@TempData["ReviewError"]</p>
+        }
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            @if (Model.CanReview && !Model.HasReviewed)
+            {
+                <form asp-controller="Reviews" asp-action="Add" method="post" class="form review-form" style="margin-top: 15px;">
+                    <input type="hidden" name="productId" value="@Model.Product.Id" />
+                    <label>Оценка</label>
+                    <select name="rating">
+                        <option value="5">★★★★★ (5)</option>
+                        <option value="4">★★★★☆ (4)</option>
+                        <option value="3">★★★☆☆ (3)</option>
+                        <option value="2">★★☆☆☆ (2)</option>
+                        <option value="1">★☆☆☆☆ (1)</option>
+                    </select>
+                    <label>Ваш отзыв</label>
+                    <textarea name="text" rows="3" required></textarea>
+                    <button type="submit" class="btn">Оставить отзыв</button>
+                </form>
+            }
+            else if (Model.HasReviewed)
+            {
+                <p class="muted" style="margin-top: 15px;">Вы уже оставили отзыв на этот товар. Спасибо!</p>
+            }
+            else
+            {
+                <p class="muted" style="margin-top: 15px;">Вы сможете оставить отзыв после того, как закажете и получите этот товар.</p>
+            }
+        }
+        else
+        {
+            <p style="margin-top: 15px;"><a asp-controller="Account" asp-action="Login">Войдите</a>, чтобы оставить отзыв.</p>
+        }
+
+        @if (!Model.Reviews.Any())
+        {
+            <p class="muted" style="margin-top: 15px;">Пока нет отзывов. Будьте первым!</p>
+        }
+        else
+        {
+            foreach (var r in Model.Reviews)
+            {
+                @* Ограничиваем оценку диапазоном: new string бросает исключение,
+                   если количество символов отрицательное. *@
+                var rating = Math.Clamp(r.Rating, 0, 5);
+
+                <div class="review">
+                    <div class="review-head">
+                        <b>@r.UserName</b>
+                        <span class="stars">@(new string('★', rating))@(new string('☆', 5 - rating))</span>
+                        <span class="muted">@r.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                    </div>
+                    <p>@r.Text</p>
+
+                    @if (!string.IsNullOrEmpty(r.Reply))
+                    {
+                        <div class="reply">
+                            <b>@r.ReplyBy (модератор):</b>
+                            <p>@r.Reply</p>
+                        </div>
+                    }
+
+                    @if (Model.CanReply)
+                    {
+                        <form asp-controller="Reviews" asp-action="Reply" method="post" class="form reply-form">
+                            <input type="hidden" name="reviewId" value="@r.Id" />
+                            <input type="hidden" name="productId" value="@Model.Product.Id" />
+                            <textarea name="reply" rows="2" required placeholder="@(string.IsNullOrEmpty(r.Reply) ? "Ответить..." : "Изменить ответ...")"></textarea>
+                            <button class="btn" type="submit">Ответить</button>
+                        </form>
+                        <form asp-controller="Reviews" asp-action="Delete" method="post"
+                              data-confirm="Удалить отзыв? Это действие нельзя отменить.">
+                            <input type="hidden" name="reviewId" value="@r.Id" />
+                            <input type="hidden" name="productId" value="@Model.Product.Id" />
+                            <button class="btn-outline danger" type="submit">Удалить</button>
+                        </form>
+                    }
+                </div>
+            }
+        }
+    </details>
+</section>

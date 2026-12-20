@@ -1,0 +1,54 @@
+@* Форма оформления заказа. Содержимое корзины (Items, Total) в модель
+   не привязывается: контроллер берёт его из корзины заново, поэтому
+   подменить сумму через форму нельзя. *@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Оформление заказа";
+}
+
+<h1>Оформление заказа</h1>
+
+<div class="checkout-wrap">
+    <form asp-action="Checkout" method="post" class="form">
+        @* Общие ошибки (например, «товар закончился») приходят с пустым ключом
+           и показываются именно здесь. *@
+        <div asp-validation-summary="ModelOnly" class="errors"></div>
+
+        <label asp-for="CustomerName"></label>
+        <input asp-for="CustomerName" />
+        <span asp-validation-for="CustomerName" class="err"></span>
+
+        <label asp-for="CustomerPhone"></label>
+        <input asp-for="CustomerPhone" type="tel" placeholder="+7 ___ ___-__-__" />
+        <span asp-validation-for="CustomerPhone" class="err"></span>
+
+        <label asp-for="DeliveryAddress"></label>
+        <input asp-for="DeliveryAddress" placeholder="Город, улица, дом, квартира" />
+        <span asp-validation-for="DeliveryAddress" class="err"></span>
+
+        <label asp-for="PaymentMethod"></label>
+        <select asp-for="PaymentMethod">
+            <option value="Наличными при получении">Наличными при получении</option>
+            <option value="Картой онлайн">Картой онлайн</option>
+            <option value="СБП">СБП (по QR-коду)</option>
+        </select>
+        <span asp-validation-for="PaymentMethod" class="err"></span>
+
+        <label asp-for="Comment"></label>
+        <textarea asp-for="Comment" rows="3"
+                  placeholder="Например: позвонить за час до доставки"></textarea>
+
+        <button class="btn" type="submit">Подтвердить заказ</button>
+    </form>
+
+    <aside class="checkout-summary">
+        <h3>Ваш заказ</h3>
+        <ul>
+            @foreach (var item in Model.Items)
+            {
+                <li>@item.Name × @item.Quantity — @item.Total.ToString("N0") ₽</li>
+            }
+        </ul>
+        <p class="cart-summary">Итого: <b>@Model.Total.ToString("N0") ₽</b></p>
+    </aside>
+</div>

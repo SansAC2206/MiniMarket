@@ -1,0 +1,52 @@
+@* Пользователи и их роли. Роли выдаются и снимаются отдельными формами:
+   каждая кнопка — самостоятельный POST-запрос. *@
+@model AdminUsersViewModel
+@{
+    ViewData["Title"] = "Пользователи";
+}
+
+<h1>Пользователи и их роли</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p class="err" style="margin-bottom: 15px;">@TempData["Error"]</p>
+}
+@if (TempData["Message"] != null)
+{
+    <p class="success" style="margin-bottom: 15px;">@TempData["Message"]</p>
+}
+
+@foreach (var user in Model.Users)
+{
+    <div class="order-card">
+        <div class="order-head">
+            <b>@user.DisplayName</b>
+            <span class="muted">(@user.UserName)</span>
+        </div>
+        <p>Роли: @(user.Roles.Any() ? string.Join(", ", user.Roles) : "—")</p>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
+            @foreach (var role in Model.AllRoles)
+            {
+                var has = user.Roles.Contains(role);
+                <form asp-action="SetRole" method="post" class="inline-form" style="margin: 0;">
+                    <input type="hidden" name="userId" value="@user.Id" />
+                    <input type="hidden" name="role" value="@role" />
+                    @* assign = true — выдать роль, false — снять. *@
+                    <input type="hidden" name="assign" value="@((!has).ToString().ToLower())" />
+                    <button class="btn-outline @(has ? "danger" : "")" type="submit">
+                        @(has ? $"Убрать {role}" : $"Выдать {role}")
+                    </button>
+                </form>
+            }
+
+            @* Удаление учётной записи. Сервер не даст удалить себя
+               и последнего администратора. *@
+            <form asp-action="DeleteUser" method="post" class="inline-form" style="margin: 0;"
+                  data-confirm="Удалить пользователя «@user.DisplayName»? Его заказы и отзывы сохранятся.">
+                <input type="hidden" name="userId" value="@user.Id" />
+                <button class="btn-outline danger" type="submit">🗑 Удалить</button>
+            </form>
+        </div>
+    </div>
+}

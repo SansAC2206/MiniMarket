@@ -1,0 +1,30 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Вход";
+}
+
+@if (TempData["Message"] != null)
+{
+    <p class="success">@TempData["Message"]</p>
+}
+
+<h1>Вход</h1>
+<form asp-action="Login" method="post" class="form">
+    @* ModelOnly показывает только общие ошибки, поэтому у каждого поля
+       есть собственный span: иначе ошибка «укажите логин» осталась бы невидимой. *@
+    <div asp-validation-summary="ModelOnly" class="errors"></div>
+
+    <label>Логин</label>
+    <input asp-for="UserName" />
+    <span asp-validation-for="UserName" class="err"></span>
+
+    <label>Пароль</label>
+    <input asp-for="Password" />
+    <span asp-validation-for="Password" class="err"></span>
+
+    <button class="btn" type="submit">Войти</button>
+    <p>
+        <a asp-action="ForgotPassword">Забыли пароль?</a>
+        <a asp-action="Register">Зарегистрироваться</a>
+    </p>
+</form>

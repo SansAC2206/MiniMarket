@@ -1,0 +1,47 @@
+@* Справочник ролей. Системные роли (Admin, Moderator, User) удалить нельзя:
+   на них опираются проверки прав в контроллерах. *@
+@model List<string>
+@{
+    ViewData["Title"] = "Роли";
+}
+
+<h1>Управление ролями</h1>
+
+@if (TempData["Error"] != null)
+{
+    <p class="err" style="margin-bottom: 15px;">@TempData["Error"]</p>
+}
+@if (TempData["Message"] != null)
+{
+    <p class="success" style="margin-bottom: 15px;">@TempData["Message"]</p>
+}
+
+<form asp-action="CreateRole" method="post" class="form inline-form">
+    <input type="text" name="name" placeholder="Название новой роли" required />
+    <button class="btn" type="submit">Добавить роль</button>
+</form>
+
+<table class="cart-table">
+    <thead><tr><th>Роль</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var role in Model)
+        {
+            <tr>
+                <td>@role</td>
+                <td>
+                    @if (RoleNames.System.Contains(role))
+                    {
+                        <span class="muted">системная</span>
+                    }
+                    else
+                    {
+                        <form asp-action="DeleteRole" method="post" data-confirm="Удалить роль «@role»? Она будет снята со всех пользователей.">
+                            <input type="hidden" name="name" value="@role" />
+                            <button class="btn-outline danger" type="submit">Удалить</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

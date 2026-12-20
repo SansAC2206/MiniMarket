@@ -1,0 +1,62 @@
+﻿@* Модель — сама учётная запись пользователя (MiniMarket.Models.User).
+   Обрати внимание: внутри представления имя User без префикса Model
+   означает ClaimsPrincipal из Razor, поэтому свойства читаются через Model. *@
+@model User
+@{
+    ViewData["Title"] = "Профиль";
+}
+
+<h1>Профиль</h1>
+
+<div class="order-card" style="margin-bottom: 20px;">
+    <h2 style="color: var(--neon-cyan); margin-bottom: 5px;">@Model.DisplayName</h2>
+    <p class="muted">Логин: @Model.UserName</p>
+    <p class="muted">Роли: @(Model.Roles.Any() ? string.Join(", ", Model.Roles) : "—")</p>
+</div>
+
+<div class="profile-menu-list">
+    <a asp-controller="Orders" asp-action="My" class="profile-menu-item">
+        <span>📦 Мои заказы</span> <span>→</span>
+    </a>
+    <a asp-controller="Waitlist" asp-action="Index" class="profile-menu-item">
+        <span>🔔 Лист ожидания</span> <span>→</span>
+    </a>
+    <a asp-controller="Support" asp-action="Index" class="profile-menu-item">
+        <span>💬 Поддержка</span> <span>→</span>
+    </a>
+    <a asp-controller="Notifications" asp-action="Index" class="profile-menu-item">
+        <span>🔔 Уведомления</span> <span>→</span>
+    </a>
+
+    @* Разделы управления видны только сотрудникам магазина. *@
+    @if (User.IsInRole(RoleNames.Moderator) || User.IsInRole(RoleNames.Admin))
+    {
+        <div class="profile-menu-header">Управление</div>
+        <a asp-controller="Products" asp-action="Index" class="profile-menu-item">
+            <span>🖥 Товары</span> <span>→</span>
+        </a>
+        <a asp-controller="Orders" asp-action="All" class="profile-menu-item">
+            <span>📋 Все заказы</span> <span>→</span>
+        </a>
+    }
+
+    @* Администрирование пользователей и ролей — только для администратора. *@
+    @if (User.IsInRole(RoleNames.Admin))
+    {
+        <div class="profile-menu-header">Админ</div>
+        <a asp-controller="Admin" asp-action="Users" class="profile-menu-item">
+            <span>👥 Пользователи</span> <span>→</span>
+        </a>
+        <a asp-controller="Admin" asp-action="Roles" class="profile-menu-item">
+            <span>🔑 Роли</span> <span>→</span>
+        </a>
+    }
+
+    @* Выход выполняется POST-запросом: Form Tag Helper сам добавит
+       скрытый antiforgery-токен, а действие помечено [ValidateAntiForgeryToken]. *@
+    <form asp-controller="Account" asp-action="Logout" method="post" style="margin-top: 20px;">
+        <button type="submit" class="btn-outline danger" style="width: 100%;">
+            🚪 Выйти из аккаунта
+        </button>
+    </form>
+</div>

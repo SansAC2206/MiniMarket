@@ -1,0 +1,10 @@
+@* Общие директивы для всех представлений.
+   Здесь подключаются пространства имён и Tag Helpers, поэтому в каждом
+   отдельном .cshtml их повторять не нужно. *@
+@using MiniMarket
+@using MiniMarket.Models
+@using MiniMarket.Services
+@using MiniMarket.ViewModels
+
+@* Включает встроенные Tag Helpers ASP.NET Core: asp-for, asp-action, asp-validation-for и др. *@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers

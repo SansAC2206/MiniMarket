@@ -1,0 +1,33 @@
+@* Список обращений для сотрудников поддержки.
+   Показывается последнее сообщение диалога и число непрочитанных. *@
+@model List<SupportThreadViewModel>
+@{
+    ViewData["Title"] = "Обращения";
+}
+
+<h1>Обращения в поддержку</h1>
+
+@if (!Model.Any())
+{
+    <p class="muted">Обращений пока нет.</p>
+}
+else
+{
+    <div class="threads">
+        @foreach (var thread in Model)
+        {
+            <a asp-action="Chat" asp-route-id="@thread.UserId"
+               class="thread @(thread.Unread > 0 ? "unread" : "")">
+                <div class="thread-head">
+                    <b>@thread.UserName</b>
+                    @if (thread.Unread > 0)
+                    {
+                        <span class="badge">@thread.Unread</span>
+                    }
+                    <span class="muted small">@thread.Last.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</span>
+                </div>
+                <div class="muted">@thread.Last.Text</div>
+            </a>
+        }
+    </div>
+}

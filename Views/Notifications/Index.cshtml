@@ -1,0 +1,42 @@
+@* Страница уведомлений. Действия выполняются по AJAX из notifications.js.
+   Кнопки показываются только при наличии уведомлений. *@
+@model List<Notification>
+@{
+    ViewData["Title"] = "Уведомления";
+}
+
+<div class="page-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <h1>Уведомления</h1>
+    @if (Model.Any())
+    {
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
+            <button class="btn-outline" id="markAllRead" style="flex: 1; min-width: 140px;">Отметить все прочитанными</button>
+            <button class="btn-outline danger" id="clearAllNotifs" style="flex: 1; min-width: 140px;">Очистить всё</button>
+        </div>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <p class="muted">Уведомлений нет.</p>
+}
+else
+{
+    <div class="notif-list">
+        @foreach (var notification in Model)
+        {
+            @* data-notif-id читает notifications.js: перед переходом по ссылке
+               уведомление помечается прочитанным, иначе значок оставался бы гореть. *@
+            <div class="notif-item @(notification.IsRead ? "" : "unread") @notification.Type">
+                <div>
+                    <div>@notification.Text</div>
+                    <div class="muted small">@notification.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                </div>
+                @if (!string.IsNullOrEmpty(notification.Url))
+                {
+                    <a href="@notification.Url" class="btn-outline" data-notif-id="@notification.Id">Открыть</a>
+                }
+            </div>
+        }
+    </div>
+}

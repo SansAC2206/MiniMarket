@@ -1,0 +1,152 @@
+@* Страница сравнения. Модель — товары в том порядке, в котором они добавлялись.
+   Разметка для компьютера и для телефона присутствует одновременно,
+   показ переключается стилями (site.css, точка перелома 768px). *@
+@model List<Product>
+@{
+    ViewData["Title"] = "Сравнение";
+
+    // Минимум для сравнения задан в сервисе, чтобы подпись и проверка не расходились.
+    var missing = CompareService.MinItems - Model.Count;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Сравнение товаров</h1>
+        @if (Model.Any())
+        {
+            <p class="muted">Категория: @Model[0].Category</p>
+        }
+    </div>
+    @if (Model.Any())
+    {
+        <form asp-action="Clear" method="post">
+            <button class="btn-outline" type="submit">Очистить</button>
+        </form>
+    }
+</div>
+
+@if (missing > 0)
+{
+    <p class="muted" style="margin-bottom: 20px;">
+        Добавьте ещё @missing @(missing == 1 ? "товар" : "товара") для сравнения.
+    </p>
+}
+
+@if (Model.Any())
+{
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- ВЕРСИЯ ДЛЯ КОМПЬЮТЕРА (ТАБЛИЦА)                           -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="desktop-compare-table">
+        <div class="table-responsive">
+            <table class="cart-table compare-table">
+                <thead>
+                    <tr>
+                        <th>Параметр</th>
+                        @foreach (var product in Model)
+                        {
+                            <th><a asp-controller="Home" asp-action="Details" asp-route-id="@product.Id">@product.Name</a></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Категория</td>@foreach (var p in Model) {
+                        <td>@p.Category</td>
+                    }
+                </tr>
+                <tr><td>Описание</td>@foreach (var p in Model) {
+                    <td>@p.Description</td>
+                }
+            </tr>
+            <tr>
+                <td>Цена</td>
+                @foreach (var p in Model)
+                {
+                    <td>
+                        @if (p.IsDiscounted)
+                        {
+                            <s class="old-price">@p.Price.ToString("N0") ₽</s>
+                            <span class="discount-price">@p.EffectivePrice.ToString("N0") ₽</span>
+                        }
+                        else
+                        {
+                            <span>@p.Price.ToString("N0") ₽</span>
+                        }
+                    </td>
+                }
+            </tr>
+            <tr><td>Склад</td>@foreach (var p in Model) {
+                <td>@p.Stock</td>
+            }
+        </tr>
+        @* Процент берётся из модели товара, а не пишется числом:
+                       иначе подпись разошлась бы с фактическим расчётом цены. *@
+        <tr>
+            <td>Скидка</td>
+            @foreach (var p in Model)
+            {
+                <td>@(p.IsDiscounted ? $"−{Product.DiscountPercentValue}%" : "—")</td>
+            }
+        </tr>
+        <tr>
+            <td>Действие</td>
+            @foreach (var p in Model)
+            {
+                <td>
+                    <form asp-action="Remove" method="post">
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <button class="btn-outline danger" type="submit">Убрать</button>
+                    </form>
+                </td>
+            }
+        </tr>
+    </tbody>
+</table>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- ВЕРСИЯ ДЛЯ ТЕЛЕФОНА (КАРТОЧКИ)                            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="mobile-compare-cards">
+    @foreach (var product in Model)
+    {
+        <div class="compare-card">
+            <h3><a asp-controller="Home" asp-action="Details" asp-route-id="@product.Id">@product.Name</a></h3>
+            <span class="category-badge">@product.Category</span>
+
+            <div class="compare-row">
+                <span class="muted">Описание:</span>
+                <span>@product.Description</span>
+            </div>
+            <div class="compare-row">
+                <span class="muted">Цена:</span>
+                <span>
+                    @if (product.IsDiscounted)
+                    {
+                        <s class="old-price">@product.Price.ToString("N0") ₽</s>
+                        <span class="discount-price">@product.EffectivePrice.ToString("N0") ₽</span>
+                    }
+                    else
+                    {
+                        <span>@product.Price.ToString("N0") ₽</span>
+                    }
+                </span>
+            </div>
+            <div class="compare-row">
+                <span class="muted">Склад:</span>
+                <span>@product.Stock шт.</span>
+            </div>
+            <div class="compare-row">
+                <span class="muted">Скидка:</span>
+                <span>@(product.IsDiscounted ? $"−{Product.DiscountPercentValue}%" : "—")</span>
+            </div>
+
+            <form asp-action="Remove" method="post" style="margin-top: 12px;">
+                <input type="hidden" name="productId" value="@product.Id" />
+                <button class="btn-outline danger" type="submit">Убрать из сравнения</button>
+            </form>
+        </div>
+    }
+</div>
+}

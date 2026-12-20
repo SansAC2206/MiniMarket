@@ -1,0 +1,71 @@
+@* Карточка заказа для сотрудника: полные данные получателя и смена статуса. *@
+@model Order
+@{
+    ViewData["Title"] = $"Заказ #{Model.Id}";
+
+    // Допустимые переходы берутся из того же источника, что и проверка
+    // на сервере (OrderStatuses), поэтому форма не может предложить
+    // недопустимый статус. Пустой список означает, что заказ финальный.
+    var nextStatuses = OrderStatuses.NextFrom(Model.Status);
+}
+
+<nav class="breadcrumbs">
+    <a asp-controller="Home" asp-action="Index">Главная</a><span>/</span>
+    <a asp-action="All">Заказы</a><span>/</span><span>#@Model.Id</span>
+</nav>
+
+<h1>Заказ #@Model.Id</h1>
+<p><b>Пользователь:</b> @Model.UserName</p>
+<p><b>Дата:</b> @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+<p><b>Сумма:</b> @Model.Total.ToString("N0") ₽</p>
+<p><b>Получатель:</b> @Model.CustomerName</p>
+<p><b>Телефон:</b> @Model.CustomerPhone</p>
+<p><b>Адрес:</b> @Model.DeliveryAddress</p>
+<p><b>Оплата:</b> @Model.PaymentMethod</p>
+@if (!string.IsNullOrEmpty(Model.Comment))
+{
+    <p><b>Комментарий:</b> @Model.Comment</p>
+}
+<p><b>Код отслеживания:</b> <span class="tracking">@Model.TrackingCode</span></p>
+
+<table class="cart-table admin-table">
+    <thead><tr><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Итого</th></tr></thead>
+    <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td data-label="Товар">@item.ProductName</td>
+                <td data-label="Цена">@item.Price.ToString("N0") ₽</td>
+                <td data-label="Кол-во">@item.Quantity</td>
+                <td data-label="Итого">@item.Total.ToString("N0") ₽</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (nextStatuses.Length == 0)
+{
+    @* Финальный статус: товары по заказу уже вернулись на склад. *@
+    <p class="muted">Статус заказа финальный — изменить его нельзя.</p>
+}
+else
+{
+    <form asp-action="UpdateStatus" method="post" class="form inline-form">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <label>Новый статус:</label>
+        <select name="status">
+            @foreach (var status in nextStatuses)
+            {
+                <option value="@status">@status</option>
+            }
+        </select>
+        <button class="btn" type="submit">Сохранить</button>
+    </form>
+}
+
+@* Подтверждение задаётся атрибутом data-confirm и обрабатывается в common.js:
+   так название заказа с кавычкой не ломает код JavaScript. *@
+<form asp-action="Delete" method="post" data-confirm="Удалить заказ #@Model.Id?">
+    <input type="hidden" name="id" value="@Model.Id" />
+    <button class="btn-outline danger" type="submit">Удалить заказ</button>
+</form>

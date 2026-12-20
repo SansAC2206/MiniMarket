@@ -1,0 +1,65 @@
+@* Чат поддержки. Используется в двух режимах:
+   покупатель открывает свою переписку, сотрудник — диалог выбранного пользователя.
+   Обмен сообщениями идёт через support.js (AJAX, обновление раз в несколько секунд). *@
+@model SupportChatViewModel
+@{
+    ViewData["Title"] = "Поддержка";
+    var isStaff = User.IsInRole(RoleNames.Moderator) || User.IsInRole(RoleNames.Admin);
+}
+
+@if (isStaff)
+{
+    <nav class="breadcrumbs">
+        <a asp-action="Inbox">← Все диалоги</a>
+        <span>/</span><span>@Model.UserName</span>
+    </nav>
+    <h1>Диалог с @Model.UserName</h1>
+}
+else
+{
+    <h1>Поддержка</h1>
+    <p class="muted">Мы отвечаем в течение дня.</p>
+}
+
+@if (!Model.Messages.Any() && !isStaff)
+{
+    @* Пустая переписка: предлагаем начать разговор.
+       Заказ указывать не обязательно — иначе покупатель без заказов
+       не смог бы обратиться в поддержку вообще. *@
+    <div class="form" style="max-width: 600px;">
+        <h3>С чем связан ваш вопрос?</h3>
+        <p class="muted">Укажите заказ и товар, если вопрос о конкретной покупке.</p>
+
+        <form asp-action="StartChat" method="post">
+            @if (Model.UserOrders.Any())
+            {
+                <label>Выберите заказ (необязательно)</label>
+                <select name="orderId">
+                    <option value="">— вопрос не по заказу —</option>
+                    @foreach (var order in Model.UserOrders)
+                    {
+                        <option value="@order.Id">Заказ #@order.Id — @order.Total.ToString("N0") ₽ (@order.Status)</option>
+                    }
+                </select>
+            }
+
+            <label style="margin-top: 10px;">Тема обращения</label>
+            <input type="text" name="productName" placeholder="Например: Ноутбук ASUS" />
+            <small class="muted">Если вопрос не о конкретном товаре, напишите «Общий вопрос».</small>
+
+            <button class="btn" type="submit" style="margin-top: 15px;">Начать чат</button>
+        </form>
+    </div>
+}
+else
+{
+    @* data-user-id читает support.js: для покупателя это его собственный
+       идентификатор, для сотрудника — идентификатор собеседника. *@
+    <div class="chat" data-user-id="@Model.UserId">
+        <div class="chat-body" id="chatBody"></div>
+        <form id="chatForm" class="chat-form">
+            <textarea id="chatInput" rows="2" placeholder="Введите сообщение..."></textarea>
+            <button class="btn" type="submit">Отправить</button>
+        </form>
+    </div>
+}

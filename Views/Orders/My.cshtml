@@ -1,0 +1,57 @@
+@* История заказов покупателя. *@
+@model List<Order>
+@{
+    ViewData["Title"] = "Мои заказы";
+
+    // Срок возврата приходит из контроллера: иначе это же число
+    // пришлось бы держать в двух местах и следить за их совпадением.
+    var returnWindowDays = (int)OrderService.ReturnWindowDays;
+}
+
+<h1>Мои заказы</h1>
+
+@if (!Model.Any())
+{
+    <p class="muted">Заказов пока нет. <a asp-controller="Home" asp-action="Index">К товарам</a></p>
+}
+else
+{
+    foreach (var order in Model)
+    {
+        <div class="order-card">
+            <div class="order-head">
+                <b>Заказ #@order.Id</b>
+                <span class="status">@order.Status</span>
+                <span class="muted">@order.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                <p class="muted">Получатель: @order.CustomerName, @order.CustomerPhone</p>
+                <p><b>Адрес:</b> @order.DeliveryAddress</p>
+                <p><b>Оплата:</b> @order.PaymentMethod</p>
+                @if (!string.IsNullOrEmpty(order.Comment))
+                {
+                    <p class="muted">Комментарий: @order.Comment</p>
+                }
+                <span class="price">@order.Total.ToString("N0") ₽</span>
+            </div>
+            <ul>
+                @foreach (var item in order.Items)
+                {
+                    <li>@item.ProductName × @item.Quantity = @item.Total.ToString("N0") ₽</li>
+                }
+            </ul>
+
+            @* Возврат доступен только по доставленному заказу и только в течение
+               срока, заданного в OrderService. Те же условия проверяет контроллер. *@
+            @{
+                var daysSinceOrder = (DateTime.UtcNow - order.CreatedAt).TotalDays;
+                if (order.Status == OrderStatuses.Delivered && daysSinceOrder <= returnWindowDays)
+                {
+                    <form asp-action="RequestReturn" method="post" style="margin-top: 15px;"
+                          data-confirm="Оформить возврат по заказу #@order.Id? Товары вернутся на склад.">
+                        <input type="hidden" name="id" value="@order.Id" />
+                        <button class="btn-outline danger" type="submit">↩ Оформить возврат</button>
+                    </form>
+                }
+            }
+        </div>
+    }
+}

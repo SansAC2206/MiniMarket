@@ -1,0 +1,109 @@
+@* Управление каталогом для сотрудников: таблица товаров, быстрая правка
+   остатка и переходы к правке и удалению.
+   На узком экране таблица превращается в карточки (site.css, .admin-table):
+   подписи полей берутся из атрибутов data-label. *@
+@model AdminProductsViewModel
+@{
+    ViewData["Title"] = "Управление товарами";
+}
+
+<div class="page-head">
+    <h1>Управление товарами</h1>
+    <a asp-action="Create" class="btn">+ Добавить товар</a>
+</div>
+
+@if (TempData["Message"] != null)
+{
+    <p class="success">@TempData["Message"]</p>
+}
+@if (TempData["Error"] != null)
+{
+    <p class="err">@TempData["Error"]</p>
+}
+
+<div class="category-tabs">
+    <a asp-action="Index" class="tab @(Model.SelectedCategory == null ? "active" : "")">Все</a>
+    @foreach (var category in Model.Categories)
+    {
+        <a asp-action="Index" asp-route-category="@category"
+           class="tab @(Model.SelectedCategory == category ? "active" : "")">@category</a>
+    }
+</div>
+
+@if (!Model.Products.Any())
+{
+    <div class="empty-state">
+        <p>В этой категории товаров нет.</p>
+        <a asp-action="Create" class="btn">Добавить товар</a>
+    </div>
+}
+else
+{
+    <table class="cart-table admin-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Категория</th>
+                <th>Цена</th>
+                <th>Склад</th>
+                <th>Скидка</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var product in Model.Products)
+            {
+                @* data-product-id читает stock.js, чтобы найти строку товара
+                   и обновить её после изменения остатка. *@
+                <tr data-product-id="@product.Id">
+                    <td data-label="ID">@product.Id</td>
+                    <td data-label="Название">
+                        <a asp-controller="Home" asp-action="Details" asp-route-id="@product.Id">
+                            @product.Name
+                        </a>
+                        <div class="muted small">@product.Description</div>
+                    </td>
+                    <td data-label="Категория"><span class="category-badge">@product.Category</span></td>
+                    @* data-price-cell — ячейка, которую перерисовывает stock.js. *@
+                    <td data-label="Цена" data-price-cell>
+                        @if (product.IsDiscounted)
+                        {
+                            <s class="old-price">@product.Price.ToString("N0") ₽</s>
+                            <span class="discount-price">@product.EffectivePrice.ToString("N0") ₽</span>
+                        }
+                        else
+                        {
+                            <span>@product.Price.ToString("N0") ₽</span>
+                        }
+                    </td>
+                    <td data-label="Склад">
+                        <div class="stock-control">
+                            <button class="stock-btn" data-action="dec" data-id="@product.Id">−</button>
+                            <input type="number" class="stock-input" data-id="@product.Id"
+                                   value="@product.Stock" min="0" />
+                            <button class="stock-btn" data-action="inc" data-id="@product.Id">+</button>
+                        </div>
+                    </td>
+                    <td data-label="Скидка">
+                        @* Процент берётся из модели товара: подпись не разойдётся
+                           с фактическим расчётом цены. *@
+                        <span class="discount-indicator @(product.IsDiscounted ? "on" : "")">
+                            @(product.IsDiscounted ? $"−{Product.DiscountPercentValue}%" : "—")
+                        </span>
+                    </td>
+                    <td class="actions" data-label="Действия">
+                        <a asp-action="Edit" asp-route-id="@product.Id" class="btn-outline">Изменить</a>
+                        @* Подтверждение задаётся атрибутом data-confirm и обрабатывается
+                           в common.js: так название товара с кавычкой не ломает код. *@
+                        <form asp-action="Delete" method="post" class="inline-form"
+                              data-confirm="Удалить товар «@product.Name»? Он будет убран из корзин и списков сравнения.">
+                            <input type="hidden" name="id" value="@product.Id" />
+                            <button class="btn-outline danger" type="submit">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

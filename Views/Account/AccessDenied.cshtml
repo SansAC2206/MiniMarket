@@ -1,0 +1,9 @@
+@* Страница, куда перенаправляет система при нехватке прав
+   (адрес задан в Program.cs: options.AccessDeniedPath). *@
+@{
+    ViewData["Title"] = "Доступ запрещён";
+}
+
+<h1>Доступ запрещён</h1>
+<p>У вас нет прав на просмотр этой страницы.</p>
+<a asp-controller="Home" asp-action="Index" class="btn-outline">← На главную</a>

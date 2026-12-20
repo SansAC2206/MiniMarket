@@ -1,0 +1,39 @@
+@* Лист ожидания: товары, которых сейчас нет в наличии.
+   Модель — товары, отобранные по идентификаторам из листа ожидания
+   (ProductService.GetByIds, один запрос на весь список). *@
+@model List<Product>
+@{
+    ViewData["Title"] = "Лист ожидания";
+}
+
+<h1>Лист ожидания</h1>
+
+@if (!Model.Any())
+{
+    <p class="muted">Вы пока не ждёте ни одного товара.</p>
+}
+else
+{
+    <div class="grid">
+        @foreach (var product in Model)
+        {
+            <div class="card">
+                <span class="category-badge">@product.Category</span>
+                <h3><a asp-controller="Home" asp-action="Details" asp-route-id="@product.Id">@product.Name</a></h3>
+                <p class="price">@product.EffectivePrice.ToString("N0") ₽</p>
+                <p class="muted">На складе: @product.Stock</p>
+
+                @* Товар мог снова появиться, пока пользователь ждал:
+                   подписка при этом сохраняется до ручной отмены. *@
+                @if (product.Stock > 0)
+                {
+                    <p class="success">Товар снова в наличии!</p>
+                }
+
+                <button class="waitlist-btn subscribed" data-id="@product.Id">
+                    ✓ В листе ожидания
+                </button>
+            </div>
+        }
+    </div>
+}

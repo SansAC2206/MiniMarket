@@ -1,0 +1,156 @@
+@* Каталог: поиск, сортировка, категории, карточки товаров и пагинация.
+   Списки сравнения и листа ожидания приходят свойствами модели,
+   а не через ViewBag, поэтому тип известен на этапе компиляции. *@
+@model ProductListViewModel
+@{
+    ViewData["Title"] = "Товары";
+}
+
+<div class="page-head">
+    <h1>Товары</h1>
+    <a asp-controller="Cart" asp-action="Index" class="btn-outline">Перейти в корзину →</a>
+</div>
+
+<!-- ─── ПАНЕЛЬ ПОИСКА И СОРТИРОВКИ ─── -->
+<div class="catalog-controls">
+    <form method="get" asp-action="Index" class="search-form">
+        <input type="hidden" name="category" value="@Model.SelectedCategory" />
+        <input type="hidden" name="sortOrder" value="@Model.SortOrder" />
+
+        <div class="search-input-wrap">
+            <input type="text" name="search" value="@Model.SearchString" placeholder="Поиск по названию..." />
+            @if (!string.IsNullOrEmpty(Model.SearchString))
+            {
+                <a asp-action="Index" asp-route-category="@Model.SelectedCategory" class="clear-search" title="Сбросить поиск">✕</a>
+            }
+        </div>
+        <button type="submit" class="btn">Найти</button>
+    </form>
+
+    <form method="get" asp-action="Index" class="sort-form">
+        <input type="hidden" name="category" value="@Model.SelectedCategory" />
+        <input type="hidden" name="search" value="@Model.SearchString" />
+        @* Значение атрибута selected — булево выражение: Razor не выводит атрибут,
+           когда оно равно false, поэтому выбранным окажется ровно один пункт. *@
+        <select name="sortOrder" onchange="this.form.submit()">
+            <option value="" selected="@(string.IsNullOrEmpty(Model.SortOrder))">По популярности</option>
+            <option value="price_asc" selected="@(Model.SortOrder == "price_asc")">Сначала дешевле</option>
+            <option value="price_desc" selected="@(Model.SortOrder == "price_desc")">Сначала дороже</option>
+            <option value="name_asc" selected="@(Model.SortOrder == "name_asc")">По названию (А-Я)</option>
+            <option value="name_desc" selected="@(Model.SortOrder == "name_desc")">По названию (Я-А)</option>
+        </select>
+    </form>
+</div>
+
+<!-- ─── КАТЕГОРИИ ─── -->
+<div class="category-tabs">
+    <a asp-action="Index" asp-route-search="@Model.SearchString" asp-route-sortOrder="@Model.SortOrder"
+       class="tab @(Model.SelectedCategory == null ? "active" : "")">Все</a>
+    @foreach (var c in Model.Categories)
+    {
+        <a asp-action="Index" asp-route-category="@c" asp-route-search="@Model.SearchString" asp-route-sortOrder="@Model.SortOrder"
+           class="tab @(Model.SelectedCategory == c ? "active" : "")">@c</a>
+    }
+</div>
+
+<!-- ─── ТОВАРЫ ─── -->
+@if (!Model.Products.Any())
+{
+    <div class="empty-state">
+        <p>По вашему запросу ничего не найдено.</p>
+        <a asp-action="Index" class="btn-outline">Сбросить фильтры</a>
+    </div>
+}
+else
+{
+    <div class="grid">
+        @foreach (var item in Model.Products)
+        {
+            <div class="card">
+                @if (!string.IsNullOrEmpty(item.Product.ImageUrl))
+                {
+                    <img src="@item.Product.ImageUrl" class="product-image" alt="@item.Product.Name" />
+                }
+                else
+                {
+                    <div class="product-image-placeholder">📷 Нет фото</div>
+                }
+
+                <span class="category-badge">@item.Product.Category</span>
+                <h3><a asp-action="Details" asp-route-id="@item.Product.Id">@item.Product.Name</a></h3>
+                <p class="desc">@item.Product.Description</p>
+
+                @if (item.Product.IsDiscounted)
+                {
+                    @* Процент скидки берётся из Product.DiscountRate,
+                   чтобы подпись не разошлась с расчётом цены. *@
+                    <p class="price">
+                        <s class="old-price">@item.Product.Price.ToString("N0") ₽</s>
+                        <span class="discount-price">@item.Product.EffectivePrice.ToString("N0") ₽</span>
+                        <span class="discount-tag">−@item.Product.DiscountPercent%</span>
+                    </p>
+                    <p class="stock-warning">Осталось на складе: @item.Product.Stock</p>
+                }
+                else
+                {
+                    <p class="price">@item.Product.Price.ToString("N0") ₽</p>
+                    <p class="muted">На складе: @item.Product.Stock</p>
+                }
+
+                <div class="card-actions">
+                    <button class="like-btn @(item.Liked ? "liked" : "")" data-id="@item.Product.Id">
+                        <span class="heart">@(item.Liked ? "♥" : "♡")</span>
+                        <span class="like-count">@item.LikesCount</span>
+                    </button>
+                    <a asp-action="Details" asp-route-id="@item.Product.Id" class="btn-outline">Подробнее</a>
+                    @{
+                        // Кнопка активна, если список сравнения пуст или товар той же категории.
+                        var canCompare = Model.CompareCategory == null
+                                         || Model.CompareCategory == item.Product.Category;
+                    }
+                    <button class="compare-btn"
+                            data-id="@item.Product.Id"
+                            data-active="@(Model.CompareIds.Contains(item.Product.Id) ? "true" : "false")"
+                            disabled="@(!canCompare)"
+                            title="@(canCompare ? "Сравнить" : $"Сравнивать можно только товары категории «{Model.CompareCategory}»")">
+                        @(Model.CompareIds.Contains(item.Product.Id) ? "✓ В сравнении" : "⇄ Сравнить")
+                    </button>
+                    @if (item.Product.Stock == 0)
+                    {
+                        if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <button class="waitlist-btn @(Model.WaitlistIds.Contains(item.Product.Id) ? "subscribed" : "")"
+                                    data-id="@item.Product.Id">
+                                @(Model.WaitlistIds.Contains(item.Product.Id) ? "✓ В листе ожидания" : "🔔 Сообщить о поступлении")
+                            </button>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" class="btn-outline">🔔 Войдите, чтобы ждать</a>
+                        }
+                    }
+                    <button class="btn add-to-cart" data-id="@item.Product.Id"
+                        @(item.Product.Stock == 0 ? "disabled" : "")>
+                        @(item.Product.Stock == 0 ? "Нет в наличии" : "В корзину")
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- ─── ПАГИНАЦИЯ ─── -->
+    @if (Model.TotalPages > 1)
+    {
+        <div class="pagination">
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <a asp-action="Index"
+                   asp-route-page="@i"
+                   asp-route-category="@Model.SelectedCategory"
+                   asp-route-search="@Model.SearchString"
+                   asp-route-sortOrder="@Model.SortOrder"
+                   class="page-link @(i == Model.CurrentPage ? "active" : "")">@i</a>
+            }
+        </div>
+    }
+}
